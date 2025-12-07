@@ -55,14 +55,14 @@ const Sidebar = ({ currentPage }) => {
 const [showLogoutModal, setShowLogoutModal] = useState(false); // 👈 ADD this state
 
 const navItemClass = (path) =>
-  `w-full flex items-center p-3 rounded-xl text-lg font-semibold transition duration-200 ${
+  `w-full flex items-center text-left p-3 rounded-xl text-lg font-semibold transition duration-200 ${
     window.location.pathname === path
       ? "bg-blue-50 text-blue-600"
       : "text-gray-700 hover:bg-blue-50 hover:text-blue-600"
   }`;
 
 
-   const iconClass = "mr-3 text-2xl";
+   const iconClass = "mr-3 text-2xl flex-shrink-0";
 const logoutButtonClass = "flex items-center p-3 rounded-xl text-lg font-semibold transition duration-200 text-red-600 bg-red-50 hover:bg-red-100 mt-auto";
 
 const handleLogout = () => {
@@ -94,12 +94,13 @@ const handleLogout = () => {
     <span>Inventory Dashboard</span>
   </button>
 
+
   <button
     onClick={() => navigate("/inventory")}
     className={navItemClass("/inventory")}
   >
     <FiList className={iconClass} />
-    <span>View Inventory</span>
+    <span>View <br/>Inventory</span>
   </button>
 
   <button

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { FiBarChart2, FiArrowLeft } from "react-icons/fi";
+import { FiBarChart2, FiArrowLeft,  } from "react-icons/fi";
 
 export default function Update({ productId, onBack }) {
   // 1. STATE MANAGEMENT
@@ -83,6 +83,10 @@ export default function Update({ productId, onBack }) {
     }
   };
 
+
+
+  
+  
   if (loading && !product_name) {
     return <div className="p-10 text-gray-500">Loading product details...</div>;
   }
@@ -196,8 +200,7 @@ export default function Update({ productId, onBack }) {
             >
               Cancel
             </button>
-          </div>
-
+          </div>         
         </form>
       </div>
     </div>

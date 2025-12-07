@@ -105,13 +105,7 @@ export default function Login() {
               />
             </div>
 
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" className="h-4 w-4" />
-                <span className="text-gray-600">Remember me</span>
-              </label>
-              <a href="#" className="text-indigo-500 hover:underline">Forgot Password?</a>
-            </div>
+            
 
             {/* Button */}
             <button

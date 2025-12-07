@@ -1,21 +1,10 @@
 import React, { useEffect, useState, useMemo } from "react";
 import axios from "axios";
-import { FiAlertTriangle, FiBarChart2} from "react-icons/fi";
+import { FiAlertTriangle, FiBarChart2 } from "react-icons/fi";
 import Sidebar from "../components/Sidebar";
-import Update from "./Update"; // <--- Add this line (adjust path if needed)
+import Update from "./Update"; 
 
 // --- INLINED ICONS ---
-const FiList = ({ className, size = 20 }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="8" y1="6" x2="21" y2="6"></line>
-    <line x1="8" y1="12" x2="21" y2="12"></line>
-    <line x1="8" y1="18" x2="21" y2="18"></line>
-    <line x1="3" y1="6" x2="3.01" y2="6"></line>
-    <line x1="3" y1="12" x2="3.01" y2="12"></line>
-    <line x1="3" y1="18" x2="3.01" y2="18"></line>
-  </svg>
-);
-
 const FiPackage = ({ className, size = 20 }) => (
   <svg xmlns="http://www.w3.org/2000/svg" className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12.89 1.45l6.59 2.53a1 1 0 0 1 .52 1.25L16.2 21.05a1 1 0 0 1-1.25.52l-6.59-2.53a1 1 0 0 1-.52-1.25L7.8 2.95a1 1 0 0 1 1.25-.52z"/>
@@ -67,6 +56,16 @@ const FiMinus = ({ className, size = 20 }) => (
     <line x1="5" y1="12" x2="19" y2="12"></line>
   </svg>
 );
+
+const FiTrash2 = ({ className, size = 20 }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="3 6 5 6 21 6"></polyline>
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+    <line x1="10" y1="11" x2="10" y2="17"></line>
+    <line x1="14" y1="11" x2="14" y2="17"></line>
+  </svg>
+);
+
 // ------------------ CATEGORY SELECT VIEW ------------------
 const CategorySelectView = ({ searchTerm, setSearchTerm, handleCategoryClick }) => {
   const [categories, setCategories] = useState([]);
@@ -77,7 +76,7 @@ const CategorySelectView = ({ searchTerm, setSearchTerm, handleCategoryClick }) 
     const fetchCategories = async () => {
       setIsLoading(true);
       try {
-const res = await axios.get("http://localhost:3001/api/categories");
+        const res = await axios.get("http://localhost:3001/api/categories");
         setCategories(res.data);
       } catch (err) {
         setError("Failed to fetch categories.");
@@ -149,8 +148,6 @@ const res = await axios.get("http://localhost:3001/api/categories");
     );
   };
 
- 
-
   return (
     <>
       <div className="mb-10">
@@ -184,18 +181,20 @@ const res = await axios.get("http://localhost:3001/api/categories");
   );
 };
 
+
 // ------------------ PRODUCT LIST VIEW ------------------
 const ProductListView = ({ category_id, category_name, navigateBack, onEditClick }) => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [productToDelete, setProductToDelete] = useState(null);
 
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
       try {
         const res = await axios.get(`http://localhost:3001/api/products/category/${category_id}`);
-
         setProducts(res.data);
       } catch (err) {
         setError("Failed to fetch products for this category.");
@@ -207,34 +206,47 @@ const ProductListView = ({ category_id, category_name, navigateBack, onEditClick
     if (category_id) fetchProducts();
   }, [category_id]);
 
-  // Function to handle quantity updates
+  const filteredProducts = products.filter(product => {
+    if (!searchTerm) return true;
+    const lowerTerm = searchTerm.toLowerCase();
+    return (
+      product.product_name.toLowerCase().includes(lowerTerm) || 
+      product.product_id.toString().includes(lowerTerm)
+    );
+  });
+
   const handleQuantityUpdate = async (productId, currentQty, change) => {
     const newQty = currentQty + change;
-    
-    // Prevent negative quantity
     if (newQty < 0) return;
 
     try {
-      // 1. Optimistically update UI (makes it feel instant)
       setProducts(prevProducts => 
         prevProducts.map(p => 
           p.product_id === productId ? { ...p, quantity: newQty } : p
         )
       );
-
-      // 2. Call the backend API
       await axios.patch(`http://localhost:3001/api/products/${productId}/quantity`, {
         quantity: newQty
       });
-
     } catch (err) {
       console.error("Failed to update quantity", err);
-      // Revert changes if API fails (optional but recommended)
       setError("Failed to update quantity. Please try again.");
     }
   };
 
+  const confirmDelete = async () => {
+    if (!productToDelete) return;
+    const productId = productToDelete;
+    setProductToDelete(null); 
 
+    try {
+      setProducts(prev => prev.filter(p => p.product_id !== productId));
+      await axios.delete(`http://localhost:3001/api/products/${productId}`);
+    } catch (err) {
+      console.error("Failed to delete", err);
+      setError("Failed to delete product.");
+    }
+  };
 
   return (
     <>
@@ -243,6 +255,17 @@ const ProductListView = ({ category_id, category_name, navigateBack, onEditClick
           <FiArrowLeft className="mr-2" size={24} /> Back to Categories
         </button>
         <h1 className="text-4xl font-extrabold text-gray-800">{category_name} Inventory</h1>
+      </div>
+
+      <div className="mb-6 relative max-w-md">
+        <input
+          type="text"
+          placeholder="Search by Product Name or ID..."
+          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm transition"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
       </div>
 
       {loading ? (
@@ -260,79 +283,111 @@ const ProductListView = ({ category_id, category_name, navigateBack, onEditClick
                 <th className="px-6 py-4 text-left text-xs font-bold text-blue-700 uppercase tracking-wider">Price</th>
               </tr>
             </thead>
-           <tbody className="bg-white divide-y divide-gray-200">
-  {products.length > 0 ? products.map(product => (
-    <tr key={product.product_id} className="hover:bg-gray-50 transition duration-100">
-      
-      {/* --- EDITED: Product Name Column with Edit Button --- */}
-      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-        <div className="flex items-center justify-between group">
-          <div className="flex items-center">
-            <FiBox className="mr-3 text-gray-500" /> 
-            {product.product_name}
-          </div>
-          <button 
-            onClick={() => onEditClick(product.product_id)}
-            className="text-gray-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-            title="Edit Product"
-          >
-            <FiEdit2 size={16} />
-          </button>
-        </div>
-      </td>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {filteredProducts.length > 0 ? filteredProducts.map(product => (
+                <tr key={product.product_id} className="hover:bg-gray-50 transition duration-100">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    <div className="flex items-center justify-between group">
+                      <div className="flex items-center">
+                        <FiBox className="mr-3 text-gray-500" /> 
+                        {product.product_name}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <button 
+                          onClick={() => onEditClick(product.product_id)}
+                          className="text-gray-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                          title="Edit Product"
+                        >
+                          <FiEdit2 size={16} />
+                        </button>
+                        <button 
+                          onClick={() => setProductToDelete(product.product_id)}
+                          className="text-gray-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                          title="Delete Product"
+                        >
+                          <FiTrash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </td>
 
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{product.product_id}</td>
-      
-      {/* --- EDITED: Quantity Column with + and - Buttons --- */}
-      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold">
-        <div className="flex items-center space-x-3">
-          <button 
-            onClick={() => handleQuantityUpdate(product.product_id, product.quantity, -1)}
-            className="p-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition"
-            disabled={product.quantity <= 0}
-          >
-            <FiMinus size={14} />
-          </button>
-          
-          <span style={{ color: product.quantity <= 30 ? '#ef4444' : '#10b981', minWidth: '20px', textAlign: 'center' }}>
-            {product.quantity}
-          </span>
-          
-          <button 
-            onClick={() => handleQuantityUpdate(product.product_id, product.quantity, 1)}
-            className="p-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition"
-          >
-            <FiPlus size={14} />
-          </button>
-          <span className="text-xs text-gray-400 font-normal ml-1">units</span>
-        </div>
-      </td>
-
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-        ${parseFloat(product.price || 0).toFixed(2)}
-      </td>
-    </tr>
-  )) : (
-    <tr>
-      <td colSpan="4" className="px-6 py-8 text-center text-gray-500 text-lg">
-        No products found for the {category_name} category.
-      </td>
-    </tr>
-  )}
-</tbody>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{product.product_id}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold">
+                    <div className="flex items-center space-x-3">
+                      <button 
+                        onClick={() => handleQuantityUpdate(product.product_id, product.quantity, -1)}
+                        className="p-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition"
+                        disabled={product.quantity <= 0}
+                      >
+                        <FiMinus size={14} />
+                      </button>
+                      <span style={{ color: product.quantity <= 30 ? '#ef4444' : '#10b981', minWidth: '20px', textAlign: 'center' }}>
+                        {product.quantity}
+                      </span>
+                      <button 
+                        onClick={() => handleQuantityUpdate(product.product_id, product.quantity, 1)}
+                        className="p-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition"
+                      >
+                        <FiPlus size={14} />
+                      </button>
+                      <span className="text-xs text-gray-400 font-normal ml-1">units</span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                    ${parseFloat(product.price || 0).toFixed(2)}
+                  </td>
+                </tr>
+              )) : (
+                <tr>
+                  <td colSpan="4" className="px-6 py-8 text-center text-gray-500 text-lg">
+                    {searchTerm ? "No matching products found." : `No products found for the ${category_name} category.`}
+                  </td>
+                </tr>
+              )}
+            </tbody>
           </table>
+        </div>
+      )}
+
+      {productToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-md transform transition-all scale-100">
+            <div className="flex justify-center mb-6 text-red-500">
+              <div className="bg-red-100 p-3 rounded-full">
+                <FiAlertTriangle size={40} />
+              </div>
+            </div>
+            <h3 className="text-xl font-bold text-gray-800 text-center mb-2">Delete Product?</h3>
+            <p className="text-gray-700 mb-8 text-center"> 
+              Are you sure you want to delete this product? This action cannot be undone.
+            </p>
+            <div className="flex justify-center space-x-4"> 
+              <button 
+                onClick={() => setProductToDelete(null)} 
+                className="px-5 py-2 w-full border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 font-semibold"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={confirmDelete} 
+                className="px-5 py-2 w-full bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>
   );
 };
 
+
 // ------------------ MAIN APP ------------------
 export default function App() {
   const [currentPage, setCurrentPage] = useState({ view: "categories", category_id: null, category_name: null });
   const [searchTerm, setSearchTerm] = useState("");
 
-  
   const handleCategoryClick = (category_id, category_name) => {
     setCurrentPage({ view: "products", category_id, category_name });
   };
@@ -340,36 +395,31 @@ export default function App() {
   const navigateBack = () => {
     setCurrentPage({ view: "categories", category_id: null, category_name: null });
   };
-  // ✅ CORRECT
+
   const handleEditProduct = (product_id) => {
-    // You must set view to "edit" so renderCurrentView knows what to show
     setCurrentPage({ 
         view: "edit", 
         product_id: product_id,
-        // Keep these so we can go back
         category_id: currentPage.category_id, 
         category_name: currentPage.category_name 
     });
   };
 
- const renderCurrentView = () => {
-  if (currentPage.view === "products") {
-    return <ProductListView 
-              category_id={currentPage.category_id} 
-              category_name={currentPage.category_name} 
-              navigateBack={navigateBack} 
-              onEditClick={handleEditProduct} // <--- Pass the function here
-           />;
-  }
+  const renderCurrentView = () => {
+    if (currentPage.view === "products") {
+      return <ProductListView 
+               category_id={currentPage.category_id} 
+               category_name={currentPage.category_name} 
+               navigateBack={navigateBack} 
+               onEditClick={handleEditProduct} 
+             />;
+    }
 
-  
-
-if (currentPage.view === "edit") {
+    if (currentPage.view === "edit") {
       return (
         <Update 
-          productId={currentPage.product_id} // Sends the ID to your Edit file
+          productId={currentPage.product_id}
           onBack={() => {
-            // This function handles the "Cancel" or "Back" button in your Edit Form
             setCurrentPage({ 
               view: "products", 
               category_id: currentPage.category_id,
@@ -380,8 +430,8 @@ if (currentPage.view === "edit") {
       );
     }
   
-  return <CategorySelectView searchTerm={searchTerm} setSearchTerm={setSearchTerm} handleCategoryClick={handleCategoryClick} />;
-};
+    return <CategorySelectView searchTerm={searchTerm} setSearchTerm={setSearchTerm} handleCategoryClick={handleCategoryClick} />;
+  };
 
   return (
     <div className="flex min-h-screen bg-gray-100 font-sans">
@@ -389,6 +439,4 @@ if (currentPage.view === "edit") {
       <div className="flex-1 p-8 md:p-12">{renderCurrentView()}</div>
     </div>
   );
-   // Add this inside App() function
-  
 }
